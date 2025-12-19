@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Básica - Tema Oscuro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #0f0f0f;
+            padding: 20px;
+        }
+
+        .calculator {
+            width: 350px;
+            background-color: #121212;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+            overflow: hidden;
+            border: 1px solid #2a2a2a;
+        }
+
+        .calculator-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background-color: #1a1a1a;
+            border-bottom: 1px solid #2a2a2a;
+        }
+
+        .calculator-title {
+            color: #e0e0e0;
+            font-size: 1.2rem;
+            font-weight: 500;
+        }
+
+        .history-toggle {
+            background: none;
+            border: none;
+            color: #bb86fc;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .display-container {
+            background-color: #1a1a1a;
+            padding: 20px;
+            border-bottom: 1px solid #2a2a2a;
+        }
+
+        .display {
+            background-color: #0a0a0a;
+            color: #e0e0e0;
+            padding: 20px;
+            text-align: right;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border-radius: 10px;
+            border: 1px solid #2a2a2a;
+        }
+
+        .previous-operand {
+            font-size: 1.1rem;
+            color: #888;
+            min-height: 1.5rem;
+            word-wrap: break-word;
+            word-break: break-all;
+        }
+
+        .current-operand {
+            font-size: 2.5rem;
+            font-weight: 300;
+            word-wrap: break-word;
+            word-break: break-all;
+            color: #f0f0f0;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1px;
+            background-color: #1a1a1a;
+            padding: 1px;
+        }
+
+        button {
+            border: none;
+            background-color: #1e1e1e;
+            color: #e0e0e0;
+            font-size: 1.3rem;
+            padding: 20px 0;
+            cursor: pointer;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        button:hover {
+            background-color: #2a2a2a;
+        }
+
+        button:active {
+            background-color: #333;
+            transform: scale(0.97);
+        }
+
+        .clear {
+            background-color: #cf6679;
+            color: #121212;
+        }
+
+        .clear:hover {
+            background-color: #d98292;
+        }
+
+        .operator {
+            background-color: #2d2d2d;
+            color: #03dac6;
+        }
+
+        .operator:hover {
+            background-color: #3a3a3a;
+        }
+
+        .equals {
+            background-color: #bb86fc;
+            color: #121212;
+        }
+
+        .equals:hover {
+            background-color: #c79fff;
+        }
+
+        .number {
+            background-color: #1e1e1e;
+            color: #e0e0e0;
+        }
+
+        .number:hover {
+            background-color: #2a2a2a;
+        }
+
+        .zero {
+            grid-column: span 2;
+        }
+
+        .decimal {
+            background-color: #2d2d2d;
+            color: #e0e0e0;
+        }
+
+        .history-panel {
+            background-color: #1a1a1a;
+            border-top: 1px solid #2a2a2a;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+            padding: 15px;
+        }
+
+        .history-panel.active {
+            display: block;
+        }
+
+        .history-title {
+            color: #888;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .clear-history {
+            background: none;
+            border: none;
+            color: #cf6679;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .history-item {
+            color: #e0e0e0;
+            padding: 8px 0;
+            border-bottom: 1px solid #2a2a2a;
+            font-size: 0.9rem;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-expression {
+            color: #888;
+        }
+
+        .history-result {
+            color: #03dac6;
+            font-weight: 500;
+            text-align: right;
+        }
+
+        /* Modo responsivo */
+        @media (max-width: 400px) {
+            .calculator {
+                width: 100%;
+                max-width: 350px;
+            }
+            
+            button {
+                font-size: 1.2rem;
+                padding: 18px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="calculator-header">
+            <div class="calculator-title">CALCULADORA BÁSICA</div>
+            <button class="history-toggle" id="historyToggle">
+                <i class="fas fa-history"></i> Historial
+            </button>
+        </div>
+        
+        <div class="display-container">
+            <div class="display">
+                <div class="previous-operand" id="previousOperand"></div>
+                <div class="current-operand" id="currentOperand">0</div>
+            </div>
+        </div>
+        
+        <div class="history-panel" id="historyPanel">
+            <div class="history-title">
+                <span>HISTORIAL DE CÁLCULOS</span>
+                <button class="clear-history" id="clearHistory">Limpiar</button>
+            </div>
+            <div id="historyList"></div>
+        </div>
+        
+        <div class="buttons">
+            <!-- Primera fila -->
+            <button class="clear" id="clear">C</button>
+            <button class="clear" id="clearEntry">CE</button>
+            <button class="operator" id="backspace">
+                <i class="fas fa-backspace"></i>
+            </button>
+            <button class="operator" data-operation="divide">÷</button>
+            
+            <!-- Segunda fila -->
+            <button class="number" data-number="7">7</button>
+            <button class="number" data-number="8">8</button>
+            <button class="number" data-number="9">9</button>
+            <button class="operator" data-operation="multiply">×</button>
+            
+            <!-- Tercera fila -->
+            <button class="number" data-number="4">4</button>
+            <button class="number" data-number="5">5</button>
+            <button class="number" data-number="6">6</button>
+            <button class="operator" data-operation="subtract">-</button>
+            
+            <!-- Cuarta fila -->
+            <button class="number" data-number="1">1</button>
+            <button class="number" data-number="2">2</button>
+            <button class="number" data-number="3">3</button>
+            <button class="operator" data-operation="add">+</button>
+            
+            <!-- Quinta fila -->
+            <button class="number zero" data-number="0">0</button>
+            <button class="decimal" id="decimal">.</button>
+            <button class="operator" id="toggleSign">±</button>
+            <button class="equals" id="equals">=</button>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        let currentOperand = '0';
+        let previousOperand = '';
+        let operation = null;
+        let shouldResetScreen = false;
+        let calculationHistory = [];
+
+        // Elementos del DOM
+        const currentOperandElement = document.getElementById('currentOperand');
+        const previousOperandElement = document.getElementById('previousOperand');
+        const historyPanel = document.getElementById('historyPanel');
+        const historyList = document.getElementById('historyList');
+        const historyToggle = document.getElementById('historyToggle');
+        const clearHistoryButton = document.getElementById('clearHistory');
+
+        // Botones
+        const clearButton = document.getElementById('clear');
+        const clearEntryButton = document.getElementById('clearEntry');
+        const backspaceButton = document.getElementById('backspace');
+        const decimalButton = document.getElementById('decimal');
+        const toggleSignButton = document.getElementById('toggleSign');
+        const equalsButton = document.getElementById('equals');
+        const numberButtons = document.querySelectorAll('[data-number]');
+        const operationButtons = document.querySelectorAll('[data-operation]');
+
+        // Función para actualizar la pantalla
+        function updateDisplay() {
+            currentOperandElement.textContent = currentOperand;
+            previousOperandElement.textContent = previousOperand;
+        }
+
+        // Función para agregar número
+        function appendNumber(number) {
+            if (currentOperand === '0' || shouldResetScreen) {
+                currentOperand = number;
+                shouldResetScreen = false;
+            } else {
+                currentOperand += number;
+            }
+        }
+
+        // Función para agregar punto decimal
+        function addDecimal() {
+            if (shouldResetScreen) {
+                currentOperand = '0.';
+                shouldResetScreen = false;
+                return;
+            }
+            
+            if (!currentOperand.includes('.')) {
+                currentOperand += '.';
+            }
+        }
+
+        // Función para cambiar el signo
+        function toggleSign() {
+            if (currentOperand !== '0') {
+                currentOperand = (parseFloat(currentOperand) * -1).toString();
+            }
+        }
+
+        // Función para borrar último dígito
+        function backspace() {
+            if (currentOperand.length === 1 || (currentOperand.length === 2 && currentOperand.startsWith('-'))) {
+                currentOperand = '0';
+            } else {
+                currentOperand = currentOperand.slice(0, -1);
+            }
+        }
+
+        // Función para limpiar entrada actual
+        function clearEntry() {
+            currentOperand = '0';
+        }
+
+        // Función para limpiar todo
+        function clearAll() {
+            currentOperand = '0';
+            previousOperand = '';
+            operation = null;
+        }
+
+        // Función para seleccionar operación
+        function selectOperation(op) {
+            if (currentOperand === '0' && op !== 'subtract') return;
+            
+            if (operation !== null && !shouldResetScreen) {
+                calculate();
+            }
+            
+            operation = op;
+            previousOperand = `${currentOperand} ${getOperationSymbol(op)}`;
+            shouldResetScreen = true;
+        }
+
+        // Función para calcular
+        function calculate() {
+            if (operation === null || shouldResetScreen) return;
+            
+            const prev = parseFloat(previousOperand.split(' ')[0]);
+            const current = parseFloat(currentOperand);
+            
+            if (isNaN(prev) || isNaN(current)) return;
+            
+            let result;
+            switch (operation) {
+                case 'add':
+                    result = prev + current;
+                    break;
+                case 'subtract':
+                    result = prev - current;
+                    break;
+                case 'multiply':
+                    result = prev * current;
+                    break;
+                case 'divide':
+                    if (current === 0) {
+                        result = 'Error';
+                    } else {
+                        result = prev / current;
+                    }
+                    break;
+                default:
+                    return;
+            }
+            
+            // Guardar en historial
+            const historyEntry = {
+                expression: `${prev} ${getOperationSymbol(operation)} ${current}`,
+                result: result
+            };
+            
+            calculationHistory.unshift(historyEntry);
+            updateHistoryDisplay();
+            
+            // Actualizar pantalla
+            currentOperand = result.toString();
+            operation = null;
+            previousOperand = '';
+            shouldResetScreen = true;
+        }
+
+        // Función para obtener símbolo de operación
+        function getOperationSymbol(op) {
+            switch (op) {
+                case 'add': return '+';
+                case 'subtract': return '-';
+                case 'multiply': return '×';
+                case 'divide': return '÷';
+                default: return '';
+            }
+        }
+
+        // Función para actualizar historial
+        function updateHistoryDisplay() {
+            historyList.innerHTML = '';
+            
+            calculationHistory.slice(0, 10).forEach(entry => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                historyItem.innerHTML = `
+                    <div class="history-expression">${entry.expression} =</div>
+                    <div class="history-result">${entry.result}</div>
+                `;
+                historyList.appendChild(historyItem);
+            });
+        }
+
+        // Función para limpiar historial
+        function clearHistory() {
+            calculationHistory = [];
+            updateHistoryDisplay();
+        }
+
+        // Función para alternar visibilidad del historial
+        function toggleHistory() {
+            historyPanel.classList.toggle('active');
+            historyToggle.innerHTML = historyPanel.classList.contains('active') 
+                ? '<i class="fas fa-times"></i> Cerrar' 
+                : '<i class="fas fa-history"></i> Historial';
+        }
+
+        // Event listeners para botones de números
+        numberButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                appendNumber(button.getAttribute('data-number'));
+                updateDisplay();
+            });
+        });
+
+        // Event listeners para botones de operaciones
+        operationButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                selectOperation(button.getAttribute('data-operation'));
+                updateDisplay();
+            });
+        });
+
+        // Event listeners para botones especiales
+        clearButton.addEventListener('click', () => {
+            clearAll();
+            updateDisplay();
+        });
+
+        clearEntryButton.addEventListener('click', () => {
+            clearEntry();
+            updateDisplay();
+        });
+
+        backspaceButton.addEventListener('click', () => {
+            backspace();
+            updateDisplay();
+        });
+
+        decimalButton.addEventListener('click', () => {
+            addDecimal();
+            updateDisplay();
+        });
+
+        toggleSignButton.addEventListener('click', () => {
+            toggleSign();
+            updateDisplay();
+        });
+
+        equalsButton.addEventListener('click', () => {
+            calculate();
+            updateDisplay();
+        });
+
+        // Event listeners para historial
+        historyToggle.addEventListener('click', toggleHistory);
+        clearHistoryButton.addEventListener('click', clearHistory);
+
+        // Soporte para teclado
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') {
+                appendNumber(e.key);
+                updateDisplay();
+            } else if (e.key === '.') {
+                addDecimal();
+                updateDisplay();
+            } else if (e.key === '+') {
+                selectOperation('add');
+                updateDisplay();
+            } else if (e.key === '-') {
+                selectOperation('subtract');
+                updateDisplay();
+            } else if (e.key === '*') {
+                selectOperation('multiply');
+                updateDisplay();
+            } else if (e.key === '/') {
+                e.preventDefault();
+                selectOperation('divide');
+                updateDisplay();
+            } else if (e.key === 'Enter' || e.key === '=') {
+                e.preventDefault();
+                calculate();
+                updateDisplay();
+            } else if (e.key === 'Escape') {
+                clearAll();
+                updateDisplay();
+            } else if (e.key === 'Backspace') {
+                backspace();
+                updateDisplay();
+            }
+        });
+
+        // Inicializar
+        updateDisplay();
+        updateHistoryDisplay();
+    </script>
+</body>
+</html>
